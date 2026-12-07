@@ -66,6 +66,20 @@ docker run --rm -p 127.0.0.1:8501:8501 --mount type=bind,source="$(pwd)/data",ta
 
 Open http://localhost:8501. On PowerShell, replace $(pwd) with the appropriate absolute directory path if required. Data and model artifacts stay outside the image. The Dockerfile is prepared for deployment but image build and external hosting have not been verified. Do not publish the raw data or artifacts without checking their licenses.
 
+## PostgreSQL-backed hosted dashboard
+
+The application supports a real PostgreSQL snapshot containing ordered, cleaned vehicle rows, their training/calibration/test membership, native CatBoost model bytes and aggregate diagnostic reports. The dashboard executes parameterized PostgreSQL queries for brand/year quartiles and fuel/transmission mix; comparable prices use training records only. It does not require a CSV or joblib file on the hosting server. The seed command replaces one dedicated snapshot transactionally, not the legacy cars table. Native CatBoost serialization avoids loading pickle from the database.
+
+After training locally and generating statistics, set the **admin** database connection URI as the DATABASE_URL environment variable (use TLS for remote databases). Then run:
+
+```bash
+python -m autovalue.database
+```
+
+For the deployed dashboard, set DATABASE_URL to a read-only connection URI for the same database (see [deployment guide](docs/deployment.md)). Never commit credentials. If the database cannot be reached, the dashboard shows an error rather than silently switching to CSV. Local development without DATABASE_URL still supports the earlier CSV workflow.
+
+Deployment instructions: [docs/deployment.md](docs/deployment.md). The public service and new DB-backed workflow are not yet verified.
+
 ## Testing and next milestones
 
-Seven benchmark/market unit tests passed locally. The new CI workflow adds a synthetic end-to-end dashboard smoke test and PostgreSQL schema/load/query integration test; their latest run status is available under Actions. Streamlit, PostgreSQL and Docker were not available in the local execution environment. Hyperparameter optimization, MLflow tracking, independent validation on newer data and cloud deployment are future milestones. No production deployment or external validation is claimed.
+Seven benchmark/market unit tests passed locally. The new CI workflow adds a synthetic end-to-end dashboard smoke test and PostgreSQL schema/load/query integration test; their latest run status is available under Actions. Streamlit, PostgreSQL and Docker were not available in the local execution environment. Independent validation on newer data and cloud deployment are future milestones. Optional Optuna/MLflow experiments are documented separately; no tuned model performance is claimed. No production deployment or external validation is claimed.

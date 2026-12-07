@@ -1,6 +1,6 @@
 """Historical listing valuation and model diagnostics. Run from repository root."""
 from pathlib import Path
-import sys,json
+import sys,json,os
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import joblib
 import numpy as np
@@ -9,12 +9,19 @@ import streamlit as st
 from catboost import Pool
 from autovalue.benchmark import FEATURES,CAT,prepare,split
 from autovalue.market import comparables,market_summary
+from autovalue.database import read_snapshot, sql_market_summary, sql_mix
 
 st.set_page_config(page_title="AutoValue AI",layout="wide")
-st.title("AutoValue AI | Historical vehicle valuation")
-st.caption("Educational model on historical records, not a current market quote.")
-if not Path("artifacts/model.joblib").exists() or not Path("data/processed/cars.csv").exists():
-    st.warning("Run the benchmark command in README first.")
+st.title("AutoValue AI")
+st.caption("Historical Indian used-car valuation · Market intelligence · Explainable ML")
+st.info("Historical dataset, not a current market quote. Manufacturing years 1983–2020 for the original dataset.")
+# Hosted deployments must configure DATABASE_URL; CSV mode is for local development only.
+dsn=os.environ.get("DATABASE_URL")
+if not dsn and not Path("artifacts/model.joblib").exists():
+    st.warning("Configure DATABASE_URL or run the benchmark command in README first.")
+    st.stop()
+if not dsn and not Path("data/processed/cars.csv").exists():
+    st.warning("Processed data is missing. Run the benchmark command first.")
     st.stop()
 
 @st.cache_resource
@@ -25,9 +32,27 @@ def load():
 def data():
     return pd.read_csv("data/processed/cars.csv",dtype={"group_id":str})
 
-bundle,df=load(),data()
-# Use the original training partition only for price comparables.
-reference,_,_=split(df)
+@st.cache_resource(ttl=300, show_spinner="Loading PostgreSQL snapshot…")
+def database_snapshot(connection_url):
+    return read_snapshot(connection_url)
+
+if dsn:
+    try:
+        bundle,df,reference,reports=database_snapshot(dsn)
+    except Exception:
+        st.error("PostgreSQL snapshot unavailable. Check the database connection and run the seeding command. No CSV fallback was used.")
+        st.stop()
+    st.sidebar.success("Data source: PostgreSQL")
+else:
+    bundle,df=load(),data()
+    reference,_,_=split(df)
+    reports={}
+    st.sidebar.info("Data source: local CSV (development mode)")
+st.sidebar.caption("The model and reference records come from the same snapshot in PostgreSQL mode.")
+a,b,c=st.columns(3)
+a.metric("Historical records",f"{len(df):,}")
+b.metric("Vehicle brands",int(df.brand.nunique()))
+c.metric("Median recorded price",f"₹{df.price_inr.median():,.0f}")
 valuation,market,diagnostics=st.tabs(["Vehicle valuation","Market analysis","Model diagnostics"])
 with valuation:
     brand=st.selectbox("Brand",sorted(df.brand.dropna().unique()))
@@ -73,10 +98,16 @@ with valuation:
         st.caption("Distances are heuristic, lower is closer. Historical references are not current offers or independent valuations.")
 with market:
     st.subheader("Historical median prices by brand and year")
-    b=st.multiselect("Brands",sorted(df.brand.unique()),default=["maruti","hyundai"])
+    brands=sorted(df.brand.unique())
+    b=st.multiselect("Brands",brands,default=[x for x in ["maruti","hyundai"] if x in brands] or brands[:2])
     selected=df[df.brand.isin(b)]
     if not selected.empty:
-        agg=market_summary(selected)
+        try:
+            agg=sql_market_summary(dsn,b) if dsn else market_summary(selected)
+            mix=sql_mix(dsn,b) if dsn else selected.groupby(["fuel","transmission"]).size().reset_index(name="n")
+        except Exception:
+            st.error("PostgreSQL analytical query failed.")
+            st.stop()
         if not agg.empty:
             st.line_chart(agg.pivot(index="year",columns="brand",values="median"))
             st.dataframe(agg,hide_index=True)
@@ -85,11 +116,12 @@ with market:
         st.caption("Cross-sectional comparisons; cells with fewer than 10 records excluded.")
         st.dataframe(selected.groupby("brand").price_inr.agg(["count","median","mean"]))
         st.subheader("Fuel and transmission mix")
-        st.bar_chart(selected.groupby(["fuel","transmission"]).size().unstack(fill_value=0))
+        st.bar_chart(mix.pivot(index="fuel",columns="transmission",values="n").fillna(0))
+        st.download_button("Download aggregated brand-year results",agg.to_csv(index=False),"market_summary.csv","text/csv")
 with diagnostics:
     path=Path("artifacts/metrics.json")
-    if path.exists():
-        m=json.loads(path.read_text())
+    if "metrics" in reports or (not dsn and path.exists()):
+        m=reports.get("metrics") if dsn else json.loads(path.read_text())
         c1,c2,c3=st.columns(3)
         c1.metric("Test R²",f"{m['test']['r2']:.3f}")
         c2.metric("Test MAE",f"₹{m['test']['mae_inr']:,.0f}")
@@ -98,12 +130,13 @@ with diagnostics:
         st.bar_chart(pd.Series({k:v["mean"] for k,v in m["cv_mae_inr"].items()}))
     for f,label in [("shap_importance.csv","Global SHAP importance"),("brand_errors.csv","Test errors by brand")]:
         p=Path("artifacts")/f
-        if p.exists():
+        key=f.removesuffix(".csv")
+        if key in reports or (not dsn and p.exists()):
             st.subheader(label)
-            st.dataframe(pd.read_csv(p))
+            st.dataframe(pd.DataFrame(reports[key]) if dsn else pd.read_csv(p))
     s=Path("artifacts/statistics.json")
-    if s.exists():
-        result=json.loads(s.read_text())
+    if "statistics" in reports or (not dsn and s.exists()):
+        result=reports.get("statistics") if dsn else json.loads(s.read_text())
         st.subheader("Adjusted transmission association")
         st.metric("Automatic versus manual",f"{result['adjusted_geometric_price_difference_pct']:+.2f}%")
         st.write("95% CI:",result["ci95_pct"],"p-value:",result["p_value"])

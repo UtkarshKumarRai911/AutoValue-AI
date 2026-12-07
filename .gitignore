@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Credentials and local experiment output
+.streamlit/secrets.toml
+.env
+.env.*
+mlruns/

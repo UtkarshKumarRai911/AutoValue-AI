@@ -1,0 +1,17 @@
+{
+  "question": "Adjusted association of automatic transmission with recorded price",
+  "rows": 6717,
+  "groups": 6329,
+  "excluded_rows": 209,
+  "formula": "log_price ~ automatic + year_centered + log_km + log_engine + log_power + seats + C(brand) + C(fuel) + C(owner) + C(seller_type)",
+  "automatic_rows": 575,
+  "manual_rows": 6142,
+  "adjusted_geometric_price_difference_pct": 9.108474384860598,
+  "ci95_pct": [
+    6.365319520379672,
+    11.922375039834666
+  ],
+  "p_value": 1.947245357972438e-11,
+  "r2_log_price": 0.8945767627788432,
+  "limitations": "Cross-sectional observational analysis; unmeasured condition, location, variant and listing date may confound estimates. Complete-case analysis; inference assumes independent groups."
+}

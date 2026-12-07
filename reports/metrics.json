@@ -1,0 +1,73 @@
+{
+  "audit": {
+    "raw_rows": 8128,
+    "raw_exact_duplicates": 1202,
+    "invalid_rows_removed": 0,
+    "normalized_duplicates_removed": 1202,
+    "clean_rows": 6926,
+    "groups": 6527,
+    "year_min": 1983,
+    "year_max": 2020,
+    "missing": {
+      "name": 0,
+      "brand": 0,
+      "fuel": 0,
+      "seller_type": 0,
+      "transmission": 0,
+      "owner": 0,
+      "year": 0,
+      "km_driven": 0,
+      "engine_cc": 208,
+      "power_bhp": 209,
+      "seats": 208,
+      "price_inr": 0,
+      "group_id": 0
+    }
+  },
+  "selected_model": "catboost",
+  "cv_mae_inr": {
+    "median": {
+      "mean": 276552.33252800145,
+      "std": 18243.555422799385
+    },
+    "ridge_log": {
+      "mean": 91995.59514258399,
+      "std": 7094.011363209701
+    },
+    "random_forest": {
+      "mean": 85776.74061161741,
+      "std": 7740.4585002626545
+    },
+    "catboost": {
+      "mean": 83822.5898411475,
+      "std": 8150.249551303371
+    }
+  },
+  "partition_rows": {
+    "train": 4158,
+    "calibration": 1382,
+    "test": 1386
+  },
+  "partition_groups": {
+    "train": 3915,
+    "calibration": 1306,
+    "test": 1306
+  },
+  "test": {
+    "mae_inr": 82340.4179098258,
+    "rmse_inr": 159739.72665132783,
+    "r2": 0.9010395332966781
+  },
+  "test_median_baseline": {
+    "mae_inr": 279214.61255411257,
+    "rmse_inr": 519645.3551618234,
+    "r2": -0.047249014501550946
+  },
+  "interval": {
+    "nominal_group_coverage": 0.9,
+    "radius_inr": 165298.93544141413,
+    "test_row_coverage": 0.9004329004329005,
+    "test_group_coverage": 0.8950995405819295,
+    "mean_width_inr": 323516.40687838243
+  }
+}

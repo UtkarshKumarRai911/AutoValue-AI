@@ -1,0 +1,38 @@
+/* AutoValue visual system — local assets, no external trackers or fonts. */
+.stApp { background: #F5F7FA; }
+.block-container { max-width: 1280px; padding-top: 2.4rem; padding-bottom: 2rem; }
+.av-hero {
+  position: relative; overflow: hidden; display:flex; align-items:center;
+  justify-content:space-between; gap:1.5rem; min-height: 232px;
+  padding: 2.1rem 2.5rem; border-radius: 20px;
+  background: radial-gradient(ellipse at 85% 5%, #17575D 0%, #102C40 48%, #122337 100%);
+  border: 1px solid #27465B; box-shadow: 0 9px 26px rgba(15,36,56,.12);
+  color: #fff; margin-bottom: .5rem;
+}
+.av-hero-copy {position: relative; z-index:1; max-width: 630px;}
+.av-eyebrow {font-size:.69rem; font-weight:700; letter-spacing:.15em; color:#B8EEE2; display:flex; align-items:center; gap:.55rem;}
+.av-dot {width:8px;height:8px;border-radius:50%;background:#71E0CB;box-shadow:0 0 14px #71E0CB;}
+.av-hero h1 {color:#fff; font-size:clamp(2rem,4.2vw,3.5rem);line-height:1.05;letter-spacing:-.05em;margin:.85rem 0 .7rem;padding:0;}
+.av-hero p {color:#D1E2EA;max-width:480px;font-size:.97rem;line-height:1.6;margin:0 0 1rem;}
+.av-chips {display:flex;flex-wrap:wrap;gap:.45rem;}
+.av-chips span {border:1px solid #55777D;border-radius:30px;padding:.28rem .7rem;font-size:.73rem;color:#E3F5F2;background:#FFFFFF0A;}
+.av-car {width:36%;max-width:370px;flex-shrink:0;}
+.av-kicker {color:#087E83;font-size:.7rem;letter-spacing:.14em;font-weight:800;margin:.2rem 0 .35rem;}
+[data-testid="stMetric"] {padding:1rem 1.05rem;background:#fff;border:1px solid #E0E7EF;border-radius:14px;min-width:0;box-shadow:0 3px 12px #132B4207;}
+[data-testid="stMetricLabel"] {color:#53677B;font-size:.83rem;}
+[data-testid="stMetricValue"] {font-weight:700;font-size:clamp(1.15rem,2.5vw,1.85rem);letter-spacing:-.04em;color:#132B42;}
+[data-testid="stVerticalBlockBorderWrapper"] {border-color:#E0E7EF;}
+[data-testid="stSidebar"] {border-right:1px solid #DCE5ED;}
+.stButton > button[kind="primary"] {border-radius:10px;font-weight:700;min-height:3rem;}
+.av-range {height:10px;border-radius:20px;background:#D8ECEA;margin:1rem 0;position:relative;}
+.av-range span {position:absolute;left:50%;top:-3px;width:4px;height:16px;border-radius:3px;background:#087E83;}
+.av-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:255px;background:#F0F5F8;border:1px dashed #CAD9E4;border-radius:12px;padding:1.5rem;color:#132B42;}
+.av-empty-symbol {color:#087E83;font-size:3rem;line-height:1;margin-bottom:1rem;}
+.av-empty p {max-width:330px;color:#53677B;line-height:1.6;font-size:.87rem;margin:.65rem 0 0;}
+@media(max-width:700px) {
+ .block-container {padding:1.5rem 1rem;}
+ .av-hero {padding:1.45rem;min-height:0;}
+ .av-car {display:none;}
+ .av-hero h1 {font-size:2.25rem;}
+ [data-testid="stMetricValue"] {font-size:1.3rem;}
+}

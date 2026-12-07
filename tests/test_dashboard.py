@@ -30,3 +30,8 @@ def test_dashboard_prediction(tmp_path,monkeypatch):
     app.button[0].click().run()
     assert not app.exception
     assert any(m.label=='Estimated price' for m in app.metric)
+    app.radio[0].set_value("Market explorer").run()
+    assert not app.exception
+    assert any(m.label=="Selected records" for m in app.metric)
+    app.radio[0].set_value("Model lab").run()
+    assert not app.exception

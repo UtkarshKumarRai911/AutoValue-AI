@@ -1,4 +1,4 @@
-name: Unit tests
+name: Unit and integration tests
 on:
   push:
   pull_request:
@@ -7,6 +7,26 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: autovalue
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: autovalue
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U autovalue"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: autovalue
+      PGPASSWORD: test-only-password
+      PGDATABASE: autovalue
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,4 +34,11 @@ jobs:
           python-version: '3.13'
           cache: pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m pytest -q tests/test_benchmark.py
+      - run: python -m pytest -q tests/test_benchmark.py tests/test_market.py tests/test_dashboard.py
+      - run: python -m tests.make_sql_fixture
+      - run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -f sql/schema.sql
+          psql -v ON_ERROR_STOP=1 -f sql/load.sql
+          psql -v ON_ERROR_STOP=1 -f sql/business_analytics.sql
+          test "$(psql -At -c 'SELECT COUNT(*) FROM cars')" = "60"

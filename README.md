@@ -31,7 +31,8 @@ python -m pip install -r requirements.txt
 python -m autovalue.benchmark "data/raw/Car details v3.csv"
 python -m autovalue.statistics
 python -m autovalue.eda
-python -m pytest -q tests/test_benchmark.py
+python -m autovalue.market
+python -m pytest -q tests/test_benchmark.py tests/test_market.py
 python -m streamlit run dashboard/app.py
 ```
 
@@ -51,6 +52,20 @@ The benchmark supersedes the original baseline scripts `autovalue.data` and `aut
 
 Create a database called autovalue, then from the repository root run `psql -d autovalue -f sql/schema.sql`, `psql -d autovalue -f sql/load.sql`, and `psql -d autovalue -f sql/business_analytics.sql`. The load script replaces the analysis table transactionally.
 
-## Next milestones
+## Market intelligence and comparables
 
-Runtime-test dashboard and SQL, add comparables and richer visualizations, validate model on newer data, then containerize and optionally deploy. No production deployment or external validation is claimed.
+Run `python -m autovalue.market` to produce brand-year price distributions (median, quartiles and counts), brand summaries, and fuel/transmission summaries. Suppress cells with fewer than 10 records. The dashboard uses only original training records for comparable retrieval, preferring the same variant when enough distinct groups exist, otherwise the same brand. A transparent weighted specification distance ranks candidates without using their prices. Distances are heuristic and have not been independently validated. Displayed prices are historical.
+
+## Container deployment
+
+Build `docker build -t autovalue-ai .` after generating local model artifacts. From the repository root:
+
+```bash
+docker run --rm -p 127.0.0.1:8501:8501 --mount type=bind,source="$(pwd)/data",target=/app/data,readonly --mount type=bind,source="$(pwd)/artifacts",target=/app/artifacts,readonly autovalue-ai
+```
+
+Open http://localhost:8501. On PowerShell, replace $(pwd) with the appropriate absolute directory path if required. Data and model artifacts stay outside the image. The Dockerfile is prepared for deployment but image build and external hosting have not been verified. Do not publish the raw data or artifacts without checking their licenses.
+
+## Testing and next milestones
+
+Seven benchmark/market unit tests passed locally. The new CI workflow adds a synthetic end-to-end dashboard smoke test and PostgreSQL schema/load/query integration test; their latest run status is available under Actions. Streamlit, PostgreSQL and Docker were not available in the local execution environment. Hyperparameter optimization, MLflow tracking, independent validation on newer data and cloud deployment are future milestones. No production deployment or external validation is claimed.
